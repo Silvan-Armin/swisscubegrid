@@ -154,11 +154,18 @@ const start=new Date(D.start+'T00:00:00');
 const now=new Date();const today=Math.max(0,Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/DAY));
 let day=today, st, cur=null, sel=0;
 
-// Score = how well known this cuber is *for this square*: event prominence of both categories counts fully,
-// general fame (comps, podiums, NRs, championships, delegate/organiser) counts 15%.
+// Score = how well known this cuber is *for this square*. Squares with an event category blend two rankings
+// among the square's answers: 60% event record (results, podiums, rankings in that event), 40% general fame
+// (comps, podiums, NRs, championships, delegate/organiser). Other squares use general fame only.
+const EVENT_SHARE=0.6;
 const PR=D.prom.map((a,k)=>a.length?new Map(D.sets[k].map((i,j)=>[i,a[j]])):null);
-const known=(i,r,c)=>(PR[r]?PR[r].get(i)||0:0)+(PR[c]?PR[c].get(i)||0:0)+(PR[r]||PR[c]?0.15:1)*P[i][2];
-const cellAnswers=(r,c)=>{const a=[...S[r]].filter(i=>S[c].has(i));a.forEach(i=>K.set(i,known(i,r,c)));a.sort((x,y)=>K.get(y)-K.get(x)||P[x][0].localeCompare(P[y][0]));return a;};
+const pct=(a,val)=>{const v=a.map(val),n=a.length,m=new Map();if(n<2){a.forEach(i=>m.set(i,0.5));return m;}
+  const sorted=[...v].sort((x,y)=>x-y);a.forEach((i,j)=>{const lo=sorted.indexOf(v[j]),hi=sorted.lastIndexOf(v[j]);m.set(i,(lo+hi)/2/(n-1));});return m;};
+const cellAnswers=(r,c)=>{const a=[...S[r]].filter(i=>S[c].has(i));
+  const fame=pct(a,i=>P[i][2]);
+  if(PR[r]||PR[c]){const ev=pct(a,i=>(PR[r]?PR[r].get(i)||0:0)+(PR[c]?PR[c].get(i)||0:0));a.forEach(i=>K.set(i,EVENT_SHARE*ev.get(i)+(1-EVENT_SHARE)*fame.get(i)));}
+  else a.forEach(i=>K.set(i,fame.get(i)));
+  a.sort((x,y)=>K.get(y)-K.get(x)||P[x][0].localeCompare(P[y][0]));return a;};
 const K=new Map();
 const ptsFor=(ans,i)=>{const n=ans.length,k=ans.indexOf(i);if(n<2)return 100;
   // equal fame shares the same score
