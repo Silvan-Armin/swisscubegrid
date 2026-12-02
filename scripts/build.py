@@ -27,7 +27,9 @@ API = "https://raw.githubusercontent.com/robiningelbrecht/wca-rest-api/v1"
 EVENTS = ["222", "333", "333bf", "333fm", "333mbf", "333oh", "444", "444bf", "555", "555bf",
           "666", "777", "clock", "minx", "pyram", "skewb", "sq1", "333ft", "magic", "mmagic", "333mbo"]
 DAYS_AHEAD = 400
-MIN_ANSWERS, MAX_ANSWERS = 2, 400
+MIN_ANSWERS, MAX_ANSWERS = 3, 400
+# A square with fewer than this many answers is 'very hard'; a grid may have at most one.
+HARD_CELL, MAX_HARD_CELLS = 5, 1
 NICHE_SHARE = 0.4
 # Fame bonuses for people everyone in the scene knows from running comps (Swiss comps only).
 DELEGATE_BONUS, DELEGATE_PER_COMP = 150, 2
@@ -222,7 +224,8 @@ def main():
     def valid(q):
         if any(k not in sets for k in q) or len({groups[k] for k in q}) < 6:
             return False
-        return all(MIN_ANSWERS <= len(sets[a] & sets[b]) <= MAX_ANSWERS for a in q[:3] for b in q[3:])
+        sizes = [len(sets[a] & sets[b]) for a in q[:3] for b in q[3:]]
+        return all(MIN_ANSWERS <= n <= MAX_ANSWERS for n in sizes) and sum(n < HARD_CELL for n in sizes) <= MAX_HARD_CELLS
 
     # Fame: how well known a cuber is in the Swiss scene. Used to score answers (rarer = more points).
     def key(name): return re.sub(r"\s*\(.*?\)", "", name).strip().casefold()

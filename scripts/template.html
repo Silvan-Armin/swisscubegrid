@@ -128,7 +128,7 @@ button{-webkit-tap-highlight-color:transparent}
     <ul>
       <li>Fill each sticker with a Swiss WCA competitor who matches both its row and column.</li>
       <li>You get 11 guesses. A wrong name still uses one, and each cuber can be used once.</li>
-      <li>Points reward niche picks: the better known a cuber is <em>for that square</em>, the fewer points. The best-known valid answer scores 10, the least-known scores 100.</li>
+      <li>Points reward niche picks: the better known a cuber is <em>for that square</em>, the fewer points. The least-known valid answer scores 100. The best-known scores 10, but in hard squares with only a few possible answers every answer is worth a lot.</li>
       <li>For event categories, what counts most is how strongly someone is tied to that event: results, podiums and rankings in it. Otherwise it's general fame: competitions, podiums, national records, championships, and being a delegate or organiser.</li>
     </ul>
   </div>
@@ -162,7 +162,9 @@ const cellAnswers=(r,c)=>{const a=[...S[r]].filter(i=>S[c].has(i));a.forEach(i=>
 const K=new Map();
 const ptsFor=(ans,i)=>{const n=ans.length,k=ans.indexOf(i);if(n<2)return 100;
   // equal fame shares the same score
-  let lo=k;while(lo>0&&K.get(ans[lo-1])===K.get(i))lo--;return Math.round(10+90*lo/(n-1));};
+  // Hard squares (few answers) start higher: 2 answers -> 73 minimum, 5 -> 50, 10 -> 32, 25+ -> 10.
+  const floor=Math.max(10,90-25*Math.log(n));
+  let lo=k;while(lo>0&&K.get(ans[lo-1])===K.get(i))lo--;return Math.round(floor+(100-floor)*lo/(n-1));};
 const tier=p=>p>=85?'b':p>=60?'g':p>=35?'y':'w';
 const tierName={w:'Well known',y:'Solid',g:'Niche',b:'Deep cut'};
 const emoji={w:'⬜',y:'🟨',g:'🟩',b:'🟦'};
