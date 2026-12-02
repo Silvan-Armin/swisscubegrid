@@ -121,16 +121,16 @@ def categories(comps, today):
     add("sub8", "3x3 single under 8 s", "Sub-8 single", "333", lambda p: (best(p, "singles", "333") or 9e9) < 800)
     add("sub15a", "3x3 average under 15 s", "Sub-15 average", "333", lambda p: (best(p, "averages", "333") or 9e9) < 1500)
     add("slow", "3x3 single slower than 30 s", "30 s+ single", "333", lambda p: (best(p, "singles", "333") or 0) >= 3000)
-    add("top3", "Top 3 in Switzerland in any event (single)", "Swiss top 3", "rank", lambda p: any(r["rank"]["country"] <= 3 for r in p["rank"]["singles"]))
-    add("top10", "Top 10 in Switzerland in any event (single)", "Swiss top 10", "rank", lambda p: any(r["rank"]["country"] <= 10 for r in p["rank"]["singles"]))
-    add("nr", "Has set a Swiss national record", "Set an NR", "rank", lambda p: nrs(p) > 0)
+    add("top3", "Swiss top 3 single in any event", "Swiss top 3", "rank", lambda p: any(r["rank"]["country"] <= 3 for r in p["rank"]["singles"]))
+    add("top10", "Swiss top 10 single in any event", "Swiss top 10", "rank", lambda p: any(r["rank"]["country"] <= 10 for r in p["rank"]["singles"]))
+    add("nr", "Has set a Swiss national record (NR)", "Set an NR", "rank", lambda p: nrs(p) > 0)
     add("gold", "Has won a gold medal", "Gold medal", "med", lambda p: ((p["medals"] or {}).get("gold") or 0) > 0 if isinstance(p["medals"], dict) else False)
     add("pod10", "10 or more podiums", "10+ podiums", "med", lambda p: medals(p) >= 10)
     add("nopod", "Never finished on a podium", "No podiums", "med", lambda p: medals(p) == 0)
     add("natpod", "Podium at Swiss Nationals", "Nationals podium", "med", natpod)
     add("nats", "Competed at Swiss Nationals", "Swiss Nationals", "champ", lambda p: any(c.startswith("SwissNationals") for c in p["championshipIds"]))
-    add("euro", "Competed at a European Championship", "Euros", "champ", lambda p: any(c.startswith("Euro") for c in p["championshipIds"]))
-    add("wc", "Competed at a World Championship", "Worlds", "champ", lambda p: any(re.match(r"WC\d", c) for c in p["championshipIds"]))
+    add("euro", "Went to a European Championship", "Euros", "champ", lambda p: any(c.startswith("Euro") for c in p["championshipIds"]))
+    add("wc", "Went to a World Championship", "Worlds", "champ", lambda p: any(re.match(r"WC\d", c) for c in p["championshipIds"]))
     add("abroad", "Competed outside Switzerland", "Abroad", "geo", lambda p: any(c not in swiss for c in p["competitionIds"]))
     add("ti", "Competed in Ticino", "Ticino", "geo", lambda p: any(region.get(c) == "TI" for c in p["competitionIds"]))
     add("ro", "Competed in Romandie", "Romandie", "geo", lambda p: any(region.get(c) == "RO" for c in p["competitionIds"]))
@@ -138,8 +138,8 @@ def categories(comps, today):
     add("c20", "20 or more competitions", "20+ comps", "n", lambda p: p["numberOfCompetitions"] >= 20)
     add("c5", "5 or fewer competitions", "≤5 comps", "n", lambda p: p["numberOfCompetitions"] <= 5)
     add("ev12", "Results in 12+ different events", "12+ events", "n", lambda p: len(evs(p)) >= 12)
-    add("old", "WCA ID from 2013 or earlier", "Debut ≤2013", "year", lambda p: int(p["id"][:4]) <= 2013)
-    add("new", f"WCA ID from {y - 3} or later", f"Debut {y - 3}+", "year", lambda p: int(p["id"][:4]) >= y - 3)
+    add("old", "First competed in 2013 or earlier", "Debut ≤2013", "year", lambda p: int(p["id"][:4]) <= 2013)
+    add("new", f"First competed in {y - 3} or later", f"Debut {y - 3}+", "year", lambda p: int(p["id"][:4]) >= y - 3)
     add("active", f"Competed in {y - 1} or {y}", f"Active {y - 1}–{str(y)[2:]}", "act", lambda p: bool(years(p) & {y - 1, y}))
     add("gone", "Last competed before 2020", "Retired pre-2020", "act", lambda p: max(years(p) or {0}) < 2020)
 
@@ -173,17 +173,17 @@ def categories(comps, today):
 
     # --- Niche ones: rarer trivia, used about once every few days ---
     def niche(cid, label, short, group, fn): add(cid, label, short, group, fn); C[-1]["niche"] = True
-    niche("retired_ev", "Has a result in a retired event (Feet, Magic, Master Magic, old Multi-Blind)", "Retired event", "ev:old",
+    niche("retired_ev", "Has a result in a retired event (Feet, Magic…)", "Retired event", "ev:old",
           lambda p: bool(evs(p) & {"333ft", "magic", "mmagic", "333mbo"}))
     niche("ev_555bf", "Has a 5BLD result", "5BLD", "ev:555bf", lambda p: "555bf" in evs(p))
-    niche("three_regions", "Competed in German-, French- and Italian-speaking Switzerland", "All 3 language regions", "geo",
+    niche("three_regions", "Competed in all 3 language regions", "All 3 language regions", "geo",
           lambda p: {"DE", "RO", "TI"} <= {region.get(c) for c in p["competitionIds"]})
-    niche("one_comp", "Has only ever been to one competition", "One and done", "n", lambda p: p["numberOfCompetitions"] == 1)
-    niche("wc3", "Competed at 3 or more World Championships", "3+ Worlds", "champ",
+    niche("one_comp", "Only ever went to 1 competition", "One and done", "n", lambda p: p["numberOfCompetitions"] == 1)
+    niche("wc3", "Went to 3+ World Championships", "3+ Worlds", "champ",
           lambda p: sum(bool(re.match(r"WC\d", c)) for c in p["championshipIds"]) >= 3)
-    niche("nats5", "Competed at Swiss Nationals 5 or more times", "5+ Nationals", "champ",
+    niche("nats5", "Went to Swiss Nationals 5+ times", "5+ Nationals", "champ",
           lambda p: sum(c.startswith("SwissNationals") for c in p["championshipIds"]) >= 5)
-    niche("all_ev", "Results in 15 or more different events", "15+ events", "n", lambda p: len(evs(p)) >= 15)
+    niche("all_ev", "Results in 15+ different events", "15+ events", "n", lambda p: len(evs(p)) >= 15)
     niche("fmc25", "FMC single of 25 moves or fewer", "FMC ≤25", "ev:333fm", lambda p: (best(p, "singles", "333fm") or 99) <= 25)
     niche("sub15_222", "2x2 single under 1.5 s", "Sub-1.5 2x2", "ev:222", lambda p: (best(p, "singles", "222") or 9e9) < 150)
     niche("clock_sub4", "Clock single under 4 s", "Sub-4 Clock", "ev:clock", lambda p: (best(p, "singles", "clock") or 9e9) < 400)
@@ -191,7 +191,7 @@ def categories(comps, today):
           lambda p: any(r["round"] == "Final" and r.get("average") == -1
                         for by_event in (p["results"] if isinstance(p["results"], dict) else {}).values()
                         for rs in by_event.values() for r in rs))
-    niche("gold_no_nr", "Has won gold but never set a national record", "Gold, no NR", "med",
+    niche("gold_no_nr", "Won gold but never set an NR", "Gold, no NR", "med",
           lambda p: medals(p) and nrs(p) == 0 and isinstance(p["medals"], dict) and (p["medals"].get("gold") or 0) > 0)
     return C, medals, nrs
 
