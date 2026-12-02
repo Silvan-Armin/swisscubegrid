@@ -7,7 +7,7 @@
    are always at least a year of grids ahead.
 4. Writes docs/index.html (the website).
 
-Run: python3 scripts/build.py
+Run: python3 scripts/build.py   (add --regenerate-future to redo all grids after tomorrow)
 Uses only the Python standard library.
 """
 import collections
@@ -17,6 +17,7 @@ import json
 import pathlib
 import random
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -27,6 +28,9 @@ EVENTS = ["222", "333", "333bf", "333fm", "333mbf", "333oh", "444", "444bf", "55
           "666", "777", "clock", "minx", "pyram", "skewb", "sq1", "333ft", "magic", "mmagic", "333mbo"]
 DAYS_AHEAD = 400
 MIN_ANSWERS, MAX_ANSWERS = 2, 400
+NICHE_SHARE = 0.4
+# Pass --regenerate-future to rebuild every grid after tomorrow (e.g. after adding categories).
+REGENERATE_FUTURE = "--regenerate-future" in sys.argv
 
 TICINO = {"TI", "Sonvico", "Genestrerio", "Cadro", "Lugano", "Mendrisio", "Carabbia", "Bellinzona", "Biasca",
           "Locarno", "Chiasso", "Ascona", "Massagno", "Agno", "Giubiasco"}
@@ -138,6 +142,57 @@ def categories(comps, today):
     add("new", f"WCA ID from {y - 3} or later", f"Debut {y - 3}+", "year", lambda p: int(p["id"][:4]) >= y - 3)
     add("active", f"Competed in {y - 1} or {y}", f"Active {y - 1}–{str(y)[2:]}", "act", lambda p: bool(years(p) & {y - 1, y}))
     add("gone", "Last competed before 2020", "Retired pre-2020", "act", lambda p: max(years(p) or {0}) < 2020)
+
+    # --- Average targets in specific events (times in centiseconds, FMC mean x100) ---
+    for e, limit, label, short in [
+        ("222", 400, "2x2 average under 4 s", "Sub-4 2x2 avg"),
+        ("444", 3600, "4x4 average under 36 s", "Sub-36 4x4 avg"),
+        ("444", 6000, "4x4 average under 1:00", "Sub-1:00 4x4 avg"),
+        ("555", 7000, "5x5 average under 1:10", "Sub-1:10 5x5 avg"),
+        ("666", 15000, "6x6 mean under 2:30", "Sub-2:30 6x6 mean"),
+        ("333oh", 2000, "One-Handed average under 20 s", "Sub-20 OH avg"),
+        ("pyram", 500, "Pyraminx average under 5 s", "Sub-5 Pyra avg"),
+        ("skewb", 600, "Skewb average under 6 s", "Sub-6 Skewb avg"),
+        ("clock", 1000, "Clock average under 10 s", "Sub-10 Clock avg"),
+        ("sq1", 2000, "Square-1 average under 20 s", "Sub-20 Sq-1 avg"),
+        ("minx", 9000, "Megaminx average under 1:30", "Sub-1:30 Mega avg"),
+        ("333fm", 3500, "FMC mean under 35 moves", "Sub-35 FMC mean"),
+    ]:
+        add(f"avg_{e}_{limit}", label, short, "ev:" + e, lambda p, e=e, limit=limit: (best(p, "averages", e) or 9e9) < limit)
+    add("bld_sub60", "3BLD single under 1:00", "Sub-1:00 3BLD", "ev:333bf", lambda p: (best(p, "singles", "333bf") or 9e9) < 6000)
+
+    # --- Podiums in a specific event (top 3 in a final) ---
+    def podium(p, e, top=3):
+        res = p["results"] if isinstance(p["results"], dict) else {}
+        return any(r["round"] == "Final" and r["position"] and r["position"] <= top and (r["best"] or 0) > 0
+                   for by_event in res.values() for r in by_event.get(e, []))
+    for e, name in [("333", "3x3"), ("222", "2x2"), ("444", "4x4"), ("333oh", "One-Handed"), ("333bf", "3BLD"),
+                    ("pyram", "Pyraminx"), ("skewb", "Skewb"), ("clock", "Clock"), ("sq1", "Square-1"), ("minx", "Megaminx")]:
+        add(f"pod_{e}", f"Podium in a {name} final", f"{name} podium", "ev:" + e, lambda p, e=e: podium(p, e))
+    add("win_333", "Won a 3x3 final", "Won 3x3", "ev:333", lambda p: podium(p, "333", 1))
+
+    # --- Niche ones: rarer trivia, used about once every few days ---
+    def niche(cid, label, short, group, fn): add(cid, label, short, group, fn); C[-1]["niche"] = True
+    niche("retired_ev", "Has a result in a retired event (Feet, Magic, Master Magic, old Multi-Blind)", "Retired event", "ev:old",
+          lambda p: bool(evs(p) & {"333ft", "magic", "mmagic", "333mbo"}))
+    niche("ev_555bf", "Has a 5BLD result", "5BLD", "ev:555bf", lambda p: "555bf" in evs(p))
+    niche("three_regions", "Competed in German-, French- and Italian-speaking Switzerland", "All 3 language regions", "geo",
+          lambda p: {"DE", "RO", "TI"} <= {region.get(c) for c in p["competitionIds"]})
+    niche("one_comp", "Has only ever been to one competition", "One and done", "n", lambda p: p["numberOfCompetitions"] == 1)
+    niche("wc3", "Competed at 3 or more World Championships", "3+ Worlds", "champ",
+          lambda p: sum(bool(re.match(r"WC\d", c)) for c in p["championshipIds"]) >= 3)
+    niche("nats5", "Competed at Swiss Nationals 5 or more times", "5+ Nationals", "champ",
+          lambda p: sum(c.startswith("SwissNationals") for c in p["championshipIds"]) >= 5)
+    niche("all_ev", "Results in 15 or more different events", "15+ events", "n", lambda p: len(evs(p)) >= 15)
+    niche("fmc25", "FMC single of 25 moves or fewer", "FMC ≤25", "ev:333fm", lambda p: (best(p, "singles", "333fm") or 99) <= 25)
+    niche("sub15_222", "2x2 single under 1.5 s", "Sub-1.5 2x2", "ev:222", lambda p: (best(p, "singles", "222") or 9e9) < 150)
+    niche("clock_sub4", "Clock single under 4 s", "Sub-4 Clock", "ev:clock", lambda p: (best(p, "singles", "clock") or 9e9) < 400)
+    niche("dnf_final", "Got a DNF average in a final", "DNF'd a final", "dnf",
+          lambda p: any(r["round"] == "Final" and r.get("average") == -1
+                        for by_event in (p["results"] if isinstance(p["results"], dict) else {}).values()
+                        for rs in by_event.values() for r in rs))
+    niche("gold_no_nr", "Has won gold but never set a national record", "Gold, no NR", "med",
+          lambda p: medals(p) and nrs(p) == 0 and isinstance(p["medals"], dict) and (p["medals"].get("gold") or 0) > 0)
     return C, medals, nrs
 
 
@@ -167,14 +222,21 @@ def main():
     rng = random.Random(f"{today.isoformat()}-scg")
     ids = [c["id"] for c in C]
 
+    niche_ids = {c["id"] for c in C if c.get("niche")}
+
     def fresh():
+        # About 40% of days get exactly one niche category, the rest get none.
+        want_niche = rng.random() < NICHE_SHARE
         for _ in range(200000):
             w = [1 / (1 + used[k]) ** 2 for k in ids]
             q = []
+            if want_niche:
+                q.append(rng.choices(sorted(niche_ids), [1 / (1 + used[k]) ** 2 for k in sorted(niche_ids)])[0])
             while len(q) < 6:
                 k = rng.choices(ids, w)[0]
-                if k not in q:
+                if k not in q and k not in niche_ids:
                     q.append(k)
+            rng.shuffle(q)
             key = tuple(sorted(q[:3]) + sorted(q[3:]))
             if key in seen or not valid(q):
                 continue
@@ -186,6 +248,10 @@ def main():
             return q
         raise RuntimeError("could not generate a valid puzzle")
 
+    if REGENERATE_FUTURE:
+        puz = puz[:max(0, keep_until)]
+        used = collections.Counter(k for q in puz for k in q)
+        seen = {tuple(sorted(q[:3]) + sorted(q[3:])) for q in puz}
     replaced = 0
     for i in range(max(0, keep_until), len(puz)):
         if not valid(puz[i]):

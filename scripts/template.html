@@ -125,7 +125,7 @@ h1{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.02;letter-spacin
     <h3>How to play</h3>
     <ul>
       <li>Fill each sticker with a Swiss WCA competitor who matches both its row and column.</li>
-      <li>You get 9 guesses. A wrong name still uses one, and each cuber can be used once.</li>
+      <li>You get 11 guesses. A wrong name still uses one, and each cuber can be used once.</li>
       <li>Points reward obscurity: the more famous the cuber within that cell's answers, the fewer points. A household name scores 10, the least-known valid answer scores 100.</li>
       <li>Fame counts competitions, podiums, national records and championships attended.</li>
     </ul>
@@ -161,7 +161,7 @@ const tierName={w:'Well known',y:'Solid',g:'Niche',b:'Deep cut'};
 const emoji={w:'⬜',y:'🟨',g:'🟩',b:'🟦'};
 
 function puzzle(d){const q=D.puz[d%D.puz.length];return{rows:q.slice(0,3),cols:q.slice(3)};}
-function load(d){let s=null;try{s=JSON.parse(localStorage.getItem('scg-'+d))}catch(e){}return s||{cells:Array(9).fill(null),left:9,done:false,wrong:[]};}
+function load(d){let s=null;try{s=JSON.parse(localStorage.getItem('scg-'+d))}catch(e){}return s||{cells:Array(9).fill(null),left:11,done:false,wrong:[]};}
 function save(){try{localStorage.setItem('scg-'+day,JSON.stringify(st))}catch(e){}}
 
 function render(){
@@ -182,7 +182,7 @@ function render(){
   $('board').innerHTML=h;
   const total=st.cells.reduce((a,v)=>a+(v?v.p:0),0);
   $('score').innerHTML=total+'<span> / 900</span>';
-  $('pips').innerHTML=Array.from({length:9},(_,i)=>`<i class="pip${i>=st.left?' used':''}"></i>`).join('');
+  $('pips').innerHTML=Array.from({length:11},(_,i)=>`<i class="pip${i>=st.left?' used':''}"></i>`).join('');
   $('giveup').hidden=st.done;
   renderEnd(total);
 }
@@ -190,7 +190,7 @@ function shareText(){
   const total=st.cells.reduce((a,v)=>a+(v?v.p:0),0),solved=st.cells.filter(Boolean).length;
   const grid=[0,1,2].map(r=>[0,1,2].map(c=>{const v=st.cells[r*3+c];return v?emoji[tier(v.p)]:'⬛';}).join('')).join('\n');
   const status=st.done?`${solved}/9`:`${solved}/9 so far`;
-  return `🇨🇭 Swiss Cube Grid #${day+1}\n${status} · ${total}/900 pts · ${9-st.left} guesses\n${grid}\n${location.href.split('#')[0]}`;
+  return `🇨🇭 Swiss Cube Grid #${day+1}\n${status} · ${total}/900 pts · ${11-st.left} guesses\n${grid}\n${location.href.split('#')[0]}`;
 }
 let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200);}
 function share(){
