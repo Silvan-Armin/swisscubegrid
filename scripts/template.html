@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A daily grid puzzle about Swiss WCA speedcubers.">
+<title>Swiss Cube Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a daily puzzle for the Swiss cubing scene
+   IDEA the board is a cube face: nine stickers held in black plastic, Swiss red housing
+   PICTURE the 3x3 face itself, stickers fill with colour by how niche the answer was
+   COLOUR Swiss red #d52b1e ground, black plastic, sticker white/yellow/green/blue for rarity
+   TYPE Archivo 900 display + Archivo text
+   LAYOUT title strip, then face with headers centred; score + guesses under it; phone: same order, face full width */
+:root{color-scheme:light dark;--red:#d52b1e;--bg:light-dark(#d52b1e,#7d140d);--ink:#fff;--plastic:#111;--blank:#2a2a2a;--blank2:#353535;--panel:light-dark(#fff,#1b1b1b);--pink:light-dark(#111,#f2f2f2);--mute:light-dark(#5b5b5b,#a7a7a7);--line:light-dark(#e3e3e3,#333);--w:#f4f4f4;--y:#ffd400;--g:#00a651;--b:#1462e0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100svh}
+.wrap{max-width:640px;margin:0 auto;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.flag{width:40px;height:40px;background:#fff;border-radius:6px;position:relative;flex:none}
+.flag::before,.flag::after{content:"";position:absolute;background:var(--red);left:50%;top:50%;transform:translate(-50%,-50%)}
+.flag::before{width:24px;height:7px}.flag::after{width:7px;height:24px}
+h1{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.02;letter-spacing:-.02em;margin:0}
+.sub{font-size:14px;opacity:.9;display:flex;gap:10px;align-items:center}
+.nav{margin-left:auto;display:flex;gap:6px}
+.nav button{width:40px;height:40px;border-radius:10px;border:2px solid #fff6;background:transparent;color:#fff;font:700 18px Archivo,sans-serif;cursor:pointer}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav button:not(:disabled):hover{background:#fff2}
+.board{margin-top:22px;display:grid;grid-template-columns:minmax(64px,.8fr) repeat(3,minmax(0,1fr));gap:8px}
+.hd{display:flex;align-items:flex-end;justify-content:center;text-align:center;font-weight:700;font-size:14px;line-height:1.2;padding:4px 2px;min-height:58px}
+.rh{align-items:center;justify-content:flex-end;text-align:right;padding-right:6px;grid-column:1}
+.hd b{display:block;font-weight:900;font-size:15px}
+.hd small{display:block;font-weight:500;font-size:12.5px;opacity:.85;margin-top:2px}
+.face{grid-column:2/5;grid-row:2/5;background:var(--plastic);border-radius:18px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;box-shadow:0 2px 0 #0006}
+.corner{grid-column:1;grid-row:1;display:flex;align-items:flex-end;justify-content:flex-end;font-size:12.5px;line-height:1.25;text-align:right;padding:0 6px 6px 0;opacity:.85}
+.st{aspect-ratio:1;border-radius:10px;border:0;background:linear-gradient(150deg,var(--blank2),var(--blank));color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px;text-align:center;font:600 13px/1.15 Archivo,sans-serif;position:relative;overflow:hidden;transition:transform .12s}
+.st:hover:not(:disabled){transform:scale(1.03)}
+.st:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.st .q{font-size:26px;font-weight:900;opacity:.25}
+.st .nm{font-weight:700;font-size:clamp(11.5px,2.6vw,14px);overflow-wrap:anywhere}
+.st .pt{position:absolute;top:6px;right:7px;font-weight:900;font-size:12.5px}
+.st .tg{font-size:11.5px;margin-top:4px;opacity:.85}
+.st.w{background:var(--w);color:#111}.st.y{background:var(--y);color:#111}.st.g{background:var(--g);color:#fff}.st.b{background:var(--b);color:#fff}
+.st.miss{background:#1c1c1c;color:#bbb}
+.st.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.st{transition:none}.st.shake{animation:none}}
+.bar{margin-top:18px;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}
+.score{font-weight:900;font-size:40px;line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.score span{font-size:16px;font-weight:600;opacity:.8}
+.pips{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.pip{width:14px;height:14px;border-radius:4px;background:#fff}
+.pip.used{background:#fff3}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:#fff;color:#111;font:700 15px Archivo,sans-serif;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#f1f1f1}.btn.ghost{background:transparent;color:#fff;border:2px solid #fff8}.btn.ghost:hover{background:#fff2}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#111;color:#fff;padding:12px 18px;border-radius:10px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:10}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.legend{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13.5px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.card{margin-top:22px;background:var(--panel);color:var(--pink);border-radius:16px;padding:20px}
+.card h2{margin:0 0 6px;font-size:22px;font-weight:900;letter-spacing:-.01em}
+.card p{margin:6px 0;color:var(--pink)}
+.card .m{color:var(--mute);font-size:14px}
+.share{white-space:pre;font:15px/1.3 ui-monospace,monospace;background:color-mix(in srgb,var(--pink) 6%,transparent);border-radius:10px;padding:12px;margin:12px 0;overflow-x:auto}
+.how{margin-top:22px;font-size:15px}
+.how h3{margin:0 0 6px;font-size:17px}
+.how ul{margin:0;padding-left:20px}
+.how li{margin:3px 0}
+.foot{margin-top:18px;font-size:13px;opacity:.8}
+.foot a{color:#fff}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-start;justify-content:center;padding:max(8vh,env(safe-area-inset-top,0px)) 16px 16px;z-index:9}
+.dlg{width:100%;max-width:480px;background:var(--panel);color:var(--pink);border-radius:16px;padding:18px;max-height:84svh;display:flex;flex-direction:column}
+.dlg h3{margin:0;font-size:16px;line-height:1.3}
+.dlg .x{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dlg .close{border:0;background:transparent;color:var(--mute);font-size:24px;line-height:1;cursor:pointer;width:36px;height:36px;flex:none}
+.dlg input{width:100%;margin-top:12px;font:16px Archivo,sans-serif;padding:12px 14px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--pink)}
+.dlg input:focus{outline:none;border-color:var(--red)}
+.res{list-style:none;margin:10px 0 0;padding:0;overflow-y:auto}
+.res li button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:var(--pink);font:15px Archivo,sans-serif;cursor:pointer}
+.res li button:hover,.res li button.on{background:color-mix(in srgb,var(--red) 14%,transparent)}
+.res li button:disabled{opacity:.4;cursor:default}
+.res small{color:var(--mute);font-size:13px;white-space:nowrap}
+.ans li{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.ans li b{white-space:nowrap}
+.hint{color:var(--mute);font-size:13.5px;margin-top:8px}
+@media(max-width:480px){.board{grid-template-columns:minmax(58px,.62fr) repeat(3,minmax(0,1fr));gap:6px}.face{gap:6px;padding:6px;border-radius:14px}.hd{font-size:12.5px;min-height:50px}.hd b{font-size:13px}.hd small{display:none}.score{font-size:32px}.bar{grid-template-columns:auto 1fr;}.bar .btn{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="flag" aria-hidden="true"></div>
+    <div>
+      <h1>Swiss Cube Grid</h1>
+      <div class="sub"><span id="num"></span><span id="date"></span></div>
+    </div>
+    <div class="nav"><button id="prev" aria-label="Previous day">‹</button><button id="next" aria-label="Next day">›</button></div>
+  </header>
+
+  <div class="board" id="board"></div>
+
+  <div class="bar">
+    <div class="score" id="score">0<span> / 900</span></div>
+    <div class="pips" id="pips" aria-label="Guesses left"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn ghost" id="giveup">Give up</button><button class="btn" id="sharebtn">Share</button></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="legend">
+    <span><i style="background:var(--w)"></i>Well known</span>
+    <span><i style="background:var(--y)"></i>Solid</span>
+    <span><i style="background:var(--g)"></i>Niche</span>
+    <span><i style="background:var(--b)"></i>Deep cut</span>
+  </div>
+
+  <div id="end"></div>
+
+  <div class="how">
+    <h3>How to play</h3>
+    <ul>
+      <li>Fill each sticker with a Swiss WCA competitor who matches both its row and column.</li>
+      <li>You get 9 guesses. A wrong name still uses one, and each cuber can be used once.</li>
+      <li>Points reward obscurity: the more famous the cuber within that cell's answers, the fewer points. A household name scores 10, the least-known valid answer scores 100.</li>
+      <li>Fame counts competitions, podiums, national records and championships attended.</li>
+    </ul>
+  </div>
+  <p class="foot">Data: WCA results via the open <a href="https://github.com/robiningelbrecht/wca-rest-api">wca-rest-api</a> mirror, refreshed weekly, last update <span id="upd"></span>. A new grid every day at midnight.</p>
+</div>
+
+<div class="ov" id="ov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+  <div class="x"><h3 id="dt"></h3><button class="close" id="close" aria-label="Close">×</button></div>
+  <div id="dbody"></div>
+</div></div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const P=D.people, C=D.cats, S=D.sets.map(a=>new Set(a));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const NN=P.map(p=>norm(p[0]));
+const DAY=864e5;
+const start=new Date(D.start+'T00:00:00');
+const now=new Date();const today=Math.max(0,Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/DAY));
+let day=today, st, cur=null, sel=0;
+
+const cellAnswers=(r,c)=>{const a=[...S[r]].filter(i=>S[c].has(i));a.sort((x,y)=>P[y][2]-P[x][2]||P[x][0].localeCompare(P[y][0]));return a;};
+const ptsFor=(ans,i)=>{const n=ans.length,k=ans.indexOf(i);if(n<2)return 100;
+  // equal fame shares the same score
+  let lo=k;while(lo>0&&P[ans[lo-1]][2]===P[i][2])lo--;return Math.round(10+90*lo/(n-1));};
+const tier=p=>p>=85?'b':p>=60?'g':p>=35?'y':'w';
+const tierName={w:'Well known',y:'Solid',g:'Niche',b:'Deep cut'};
+const emoji={w:'⬜',y:'🟨',g:'🟩',b:'🟦'};
+
+function puzzle(d){const q=D.puz[d%D.puz.length];return{rows:q.slice(0,3),cols:q.slice(3)};}
+function load(d){let s=null;try{s=JSON.parse(localStorage.getItem('scg-'+d))}catch(e){}return s||{cells:Array(9).fill(null),left:9,done:false,wrong:[]};}
+function save(){try{localStorage.setItem('scg-'+day,JSON.stringify(st))}catch(e){}}
+
+function render(){
+  const {rows,cols}=puzzle(day);
+  const dt=new Date(start.getTime()+day*DAY);
+  $('num').textContent='#'+(day+1);
+  $('date').textContent=dt.toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('prev').disabled=day<=0;$('next').disabled=day>=today;
+  let h='<div class="corner">'+(st.done?'Tap a sticker for all answers':'Row × column')+'</div>';
+  cols.forEach((c,j)=>h+=`<div class="hd" style="grid-row:1;grid-column:${j+2}"><div><b>${esc(C[c].s)}</b><small>${esc(C[c].l)}</small></div></div>`);
+  rows.forEach((r,i)=>h+=`<div class="hd rh" style="grid-row:${i+2}"><div><b>${esc(C[r].s)}</b><small>${esc(C[r].l)}</small></div></div>`);
+  h+='<div class="face">';
+  for(let k=0;k<9;k++){const r=rows[Math.floor(k/3)],c=cols[k%3],v=st.cells[k];
+    if(v){const t=tier(v.p);h+=`<button class="st ${t}" data-k="${k}" aria-label="${esc(P[v.i][0])}, ${v.p} points"><span class="pt">${v.p}</span><span class="nm">${esc(P[v.i][0])}</span><span class="tg">${tierName[t]}</span></button>`;}
+    else if(st.done){h+=`<button class="st miss" data-k="${k}" aria-label="Unsolved, show answers"><span class="nm">${cellAnswers(r,c).length} answers</span><span class="tg">tap to see</span></button>`;}
+    else h+=`<button class="st" data-k="${k}" aria-label="Guess for ${esc(C[r].s)} and ${esc(C[c].s)}"><span class="q">?</span></button>`;}
+  h+='</div>';
+  $('board').innerHTML=h;
+  const total=st.cells.reduce((a,v)=>a+(v?v.p:0),0);
+  $('score').innerHTML=total+'<span> / 900</span>';
+  $('pips').innerHTML=Array.from({length:9},(_,i)=>`<i class="pip${i>=st.left?' used':''}"></i>`).join('');
+  $('giveup').hidden=st.done;
+  renderEnd(total);
+}
+function shareText(){
+  const total=st.cells.reduce((a,v)=>a+(v?v.p:0),0),solved=st.cells.filter(Boolean).length;
+  const grid=[0,1,2].map(r=>[0,1,2].map(c=>{const v=st.cells[r*3+c];return v?emoji[tier(v.p)]:'⬛';}).join('')).join('\n');
+  const status=st.done?`${solved}/9`:`${solved}/9 so far`;
+  return `🇨🇭 Swiss Cube Grid #${day+1}\n${status} · ${total}/900 pts · ${9-st.left} guesses\n${grid}\n${location.href.split('#')[0]}`;
+}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200);}
+function share(){
+  const txt=shareText();
+  const fallback=()=>{cur=null;$('dt').textContent='Copy your result';$('dbody').innerHTML=`<textarea id="sharearea" readonly style="width:100%;margin-top:12px;height:170px;font:15px/1.3 ui-monospace,monospace;padding:12px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--pink);resize:none">${esc(txt)}</textarea><p class="hint">Select all and copy.</p>`;$('ov').hidden=false;const a=$('sharearea');a.focus();a.select();};
+  if(navigator.share){navigator.share({text:txt}).catch(()=>{});return;}
+  try{navigator.clipboard.writeText(txt).then(()=>toast('Result copied, paste it anywhere'),fallback);}catch(e){fallback();}
+}
+
+function renderEnd(total){
+  if(!st.done){$('end').innerHTML='';return;}
+  const solved=st.cells.filter(Boolean).length;
+  const txt=shareText();
+  const verdict=total>=700?'Scene historian.':total>=500?'You know your comp regulars.':total>=300?'Solid knowledge of the Swiss scene.':solved?'Room to dig deeper.':'Tough grid.';
+  $('end').innerHTML=`<div class="card"><h2>${solved}/9 solved, ${total} points</h2><p>${verdict}</p><div class="share" id="sharetxt">${esc(txt)}</div><button class="btn" id="copy" style="background:var(--red);color:#fff">Share result</button><p class="m">Tap any sticker to see every valid answer and what it was worth.</p></div>`;
+  $('copy').onclick=share;
+}
+
+function open(k){
+  const {rows,cols}=puzzle(day);const r=rows[Math.floor(k/3)],c=cols[k%3];
+  cur={k,r,c};$('dt').innerHTML=`${esc(C[r].l)}<br><span style="color:var(--mute)">and</span> ${esc(C[c].l)}`;
+  if(st.done||st.cells[k]){
+    const a=cellAnswers(r,c);const mine=st.cells[k]&&st.cells[k].i;
+    const list=a.map(i=>({i,p:ptsFor(a,i)})).sort((x,y)=>y.p-x.p);
+    $('dbody').innerHTML=`<p class="hint">${a.length} valid answer${a.length>1?'s':''}, rarest first.</p><ul class="res ans">${list.map(o=>`<li${o.i===mine?' style="font-weight:700;color:var(--red)"':''}><span>${esc(P[o.i][0])}</span><b>${o.p}</b></li>`).join('')}</ul>`;
+  }else{
+    $('dbody').innerHTML=`<input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search Swiss cubers" aria-label="Search cubers"><ul class="res" id="res"></ul><p class="hint">${st.left} guess${st.left>1?'es':''} left. Wrong names cost a guess.</p>`;
+    $('q').oninput=search;$('q').onkeydown=key;search();
+  }
+  $('ov').hidden=false;const q=$('q');if(q)q.focus();
+}
+function close(){$('ov').hidden=true;cur=null;}
+let hits=[];
+function search(){
+  const t=norm($('q').value.trim());const used=new Set(st.cells.filter(Boolean).map(v=>v.i));
+  hits=[];if(t.length>=2){const parts=t.split(/\s+/);
+    for(let i=0;i<P.length&&hits.length<40;i++){const n=NN[i];if(parts.every(p=>n.split(/[\s-]+/).some(w=>w.startsWith(p))||n.includes(p)))hits.push(i);}
+    hits.sort((a,b)=>NN[a].indexOf(parts[0])-NN[b].indexOf(parts[0])).splice(8);}
+  sel=0;
+  $('res').innerHTML=t.length<2?'<li class="hint">Type at least 2 letters of a name.</li>':hits.length?hits.map((i,j)=>`<li><button data-i="${i}" class="${j===0?'on':''}" ${used.has(i)?'disabled':''}><span>${esc(P[i][0])}</span><small>${used.has(i)?'used':esc(P[i][1])}</small></button></li>`).join(''):'<li class="hint">No Swiss competitor by that name.</li>';
+}
+function key(e){const bs=[...$('res').querySelectorAll('button')];if(!bs.length)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:bs.length-1))%bs.length;bs.forEach((b,j)=>b.classList.toggle('on',j===sel));}
+  if(e.key==='Enter'){e.preventDefault();const b=bs[sel];if(b&&!b.disabled)guess(+b.dataset.i);}}
+function guess(i){
+  const {k,r,c}=cur;st.left--;
+  if(S[r].has(i)&&S[c].has(i)){const a=cellAnswers(r,c);st.cells[k]={i,p:ptsFor(a,i)};}
+  else st.wrong.push([k,i]);
+  if(st.left<=0||st.cells.every(Boolean))st.done=true;
+  save();close();render();
+  if(!st.cells[k]){const el=document.querySelector(`.st[data-k="${k}"]`);if(el){el.classList.add('shake');el.innerHTML=`<span class="nm" style="opacity:.8">${esc(P[i][0])}</span><span class="tg">not a match</span>`;setTimeout(()=>render(),1300);}}
+}
+$('board').addEventListener('click',e=>{const b=e.target.closest('.st');if(b)open(+b.dataset.k);});
+$('dbody').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b&&!b.disabled)guess(+b.dataset.i);});
+$('close').onclick=close;$('sharebtn').onclick=share;$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)close();});
+$('giveup').onclick=()=>{if($('giveup').dataset.sure){st.done=true;save();render();}else{$('giveup').dataset.sure=1;$('giveup').textContent='Sure? Tap again';setTimeout(()=>{delete $('giveup').dataset.sure;$('giveup').textContent='Give up';},3000);}};
+$('prev').onclick=()=>{if(day>0){day--;st=load(day);render();}};
+$('next').onclick=()=>{if(day<today){day++;st=load(day);render();}};
+$('upd').textContent=D.updated;
+const boot=data=>{if(data&&typeof data.day==='number'&&data.st){day=Math.min(data.day,today);st=data.st;}else st=load(day);render();};
+window.claude?.hot?.snapshot?.(()=>({day,st}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
