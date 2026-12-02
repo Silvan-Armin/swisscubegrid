@@ -29,6 +29,9 @@ EVENTS = ["222", "333", "333bf", "333fm", "333mbf", "333oh", "444", "444bf", "55
 DAYS_AHEAD = 400
 MIN_ANSWERS, MAX_ANSWERS = 2, 400
 NICHE_SHARE = 0.4
+# Fame bonuses for people everyone in the scene knows from running comps (Swiss comps only).
+DELEGATE_BONUS, DELEGATE_PER_COMP = 150, 2
+ORGANISER_MIN, ORGANISER_BONUS, ORGANISER_PER_COMP = 3, 75, 5
 # Pass --regenerate-future to rebuild every grid after tomorrow (e.g. after adding categories).
 REGENERATE_FUTURE = "--regenerate-future" in sys.argv
 
@@ -211,6 +214,23 @@ def main():
             return False
         return all(MIN_ANSWERS <= len(sets[a] & sets[b]) <= MAX_ANSWERS for a in q[:3] for b in q[3:])
 
+    # Fame: how well known a cuber is in the Swiss scene. Used to score answers (rarer = more points).
+    def key(name): return re.sub(r"\s*\(.*?\)", "", name).strip().casefold()
+    delegated = collections.Counter(key(d["name"]) for c in comps if not c.get("isCanceled") for d in c["wcaDelegates"])
+    organised = collections.Counter(key(o["name"]) for c in comps if not c.get("isCanceled") for o in c.get("organisers") or [])
+
+    def fame(p):
+        score = (p["numberOfCompetitions"] + 3 * medals(p) + 5 * nrs(p) + 2 * p["numberOfChampionships"])
+        n = key(p["name"])
+        if delegated[n]:                      # WCA delegate at Swiss comps
+            score += DELEGATE_BONUS + DELEGATE_PER_COMP * delegated[n]
+        if organised[n] >= ORGANISER_MIN:     # frequent organiser of Swiss comps
+            score += ORGANISER_BONUS + ORGANISER_PER_COMP * organised[n]
+        return score
+
+    ranked = sorted(people, key=fame, reverse=True)
+    print("most famous:", ", ".join(f"{p['name']} ({fame(p)})" for p in ranked[:12]))
+
     pf = ROOT / "data" / "puzzles.json"
     saved = json.loads(pf.read_text())
     start = dt.date.fromisoformat(saved["start"])
@@ -271,7 +291,7 @@ def main():
     out = dict(
         start=saved["start"],
         updated=today.isoformat(),
-        people=[[p["name"], p["id"], p["numberOfCompetitions"] + 2 * medals(p) + 3 * nrs(p) + 4 * p["numberOfChampionships"]] for p in people],
+        people=[[p["name"], p["id"], fame(p)] for p in people],
         cats=[dict(id=k, l=meta[k]["l"] if k in meta else k, s=meta[k]["s"] if k in meta else k) for k in all_ids],
         sets=[sorted(sets.get(k, ())) for k in all_ids],
         puz=[[index[k] for k in q] for q in puz],
