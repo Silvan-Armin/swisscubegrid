@@ -72,7 +72,7 @@ def fetch():
     return people, comps
 
 
-def categories(comps, today):
+def categories(comps, today, people):
     region = {}
     for c in comps:
         m = re.search(r"\((\w\w)\)", c["city"])
@@ -98,15 +98,25 @@ def categories(comps, today):
         r = p["records"] if isinstance(p["records"], dict) else {}
         return sum(sum(v.values()) for v in r.values() if isinstance(v, dict))
 
-    def natpod(p):
+    # Swiss Nationals are open to everyone, so rank each final among Swiss competitors only:
+    # a Swiss cuber is on the national podium if fewer than 3 Swiss finished ahead of them.
+    finals = collections.defaultdict(list)  # (comp, event) -> [(position, person id)]
+    for p in people:
         res = p["results"] if isinstance(p["results"], dict) else {}
         for cid, by_event in res.items():
             if cid.startswith(("SwissNationals", "FMCSwissNationals")):
-                for rounds in by_event.values():
+                for e, rounds in by_event.items():
                     for r in rounds:
-                        if r["round"] in ("Final", "Combined Final") and r["position"] and r["position"] <= 3 and (r["best"] or 0) > 0:
-                            return True
-        return False
+                        if r["round"] == "Final" and r["position"] and (r["best"] or 0) > 0:
+                            finals[(cid, e)].append((r["position"], p["id"]))
+    national_podium = set()
+    for entries in finals.values():
+        for pos, pid in entries:
+            if sum(other < pos for other, _ in entries) < 3:
+                national_podium.add(pid)
+
+    def natpod(p):
+        return p["id"] in national_podium
 
     y = today.year
     C = []
@@ -130,7 +140,7 @@ def categories(comps, today):
     add("gold", "Has won a gold medal", "Gold medal", "med", lambda p: ((p["medals"] or {}).get("gold") or 0) > 0 if isinstance(p["medals"], dict) else False)
     add("pod10", "10 or more podiums", "10+ podiums", "med", lambda p: medals(p) >= 10)
     add("nopod", "Never finished on a podium", "No podiums", "med", lambda p: medals(p) == 0)
-    add("natpod", "Podium at Swiss Nationals", "Nationals podium", "med", natpod)
+    add("natpod", "Podium at Swiss Nationals (among Swiss)", "Nationals podium", "med", natpod)
     add("nats", "Competed at Swiss Nationals", "Swiss Nationals", "champ", lambda p: any(c.startswith("SwissNationals") for c in p["championshipIds"]))
     add("euro", "Went to a European Championship", "Euros", "champ", lambda p: any(c.startswith("Euro") for c in p["championshipIds"]))
     add("wc", "Went to a World Championship", "Worlds", "champ", lambda p: any(re.match(r"WC\d", c) for c in p["championshipIds"]))
@@ -203,7 +213,7 @@ def main():
     today = dt.date.today()
     people, comps = fetch()
     people.sort(key=lambda p: p["id"])
-    C, medals, nrs = categories(comps, today)
+    C, medals, nrs = categories(comps, today, people)
     sets = {c["id"]: {i for i, p in enumerate(people) if c["fn"](p)} for c in C}
     for c in C:
         print(f"  {c['id']:10} {len(sets[c['id']])}")
