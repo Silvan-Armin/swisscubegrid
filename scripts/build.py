@@ -67,6 +67,7 @@ def fetch():
     print(f"{len(ids)} Swiss competitor ids")
     with cf.ThreadPoolExecutor(24) as ex:
         people = [p for p in ex.map(lambda i: get(f"persons/{i}.json"), ids) if p and p["country"] == "CH"]
+    people = [p for p in people if p["name"].strip().lower() != "anonymous"]  # WCA-anonymised profiles can't be guessed
     comps = get("competitions/CH.json")["items"]
     print(f"{len(people)} profiles, {len(comps)} Swiss competitions")
     if len(people) < 1000:

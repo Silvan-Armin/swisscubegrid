@@ -239,7 +239,7 @@ function search(){
     for(let i=0;i<P.length&&hits.length<40;i++){const n=NN[i];if(parts.every(p=>n.split(/[\s-]+/).some(w=>w.startsWith(p))||n.includes(p)))hits.push(i);}
     hits.sort((a,b)=>NN[a].indexOf(parts[0])-NN[b].indexOf(parts[0])).splice(8);}
   sel=0;
-  $('res').innerHTML=t.length<2?'<li class="hint">Type at least 2 letters of a name.</li>':hits.length?hits.map((i,j)=>`<li><button data-i="${i}" class="${j===0?'on':''}" ${used.has(i)?'disabled':''}><span>${esc(P[i][0])}</span><small>${used.has(i)?'used':esc(P[i][1])}</small></button></li>`).join(''):'<li class="hint">No Swiss competitor by that name.</li>';
+  $('res').innerHTML=t.length<2?'<li class="hint">Type at least 2 letters of a name.</li>':hits.length?hits.map((i,j)=>`<li><button data-i="${i}" class="${j===0?'on':''}" ${used.has(i)?'disabled':''}><span>${esc(P[i][0])}</span>${used.has(i)?'<small>used</small>':''}</button></li>`).join(''):'<li class="hint">No Swiss competitor by that name.</li>';
 }
 function key(e){const bs=[...$('res').querySelectorAll('button')];if(!bs.length)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:bs.length-1))%bs.length;bs.forEach((b,j)=>b.classList.toggle('on',j===sel));}
