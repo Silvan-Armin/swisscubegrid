@@ -228,6 +228,35 @@ def main():
             score += ORGANISER_BONUS + ORGANISER_PER_COMP * organised[n]
         return score
 
+    # Event prominence: how strongly someone is tied to one event (results, podiums, rankings).
+    # A square about an event scores answers mainly on this, so the Multi-Blind world-class solver
+    # is "well known" for Multi-Blind even if they went to few comps overall.
+    def event_prominence(p, e):
+        res = p["results"] if isinstance(p["results"], dict) else {}
+        champs = set(p["championshipIds"])
+        rounds = podiums = champ_podiums = 0
+        for cid, by_event in res.items():
+            for r in by_event.get(e, []):
+                rounds += 1
+                if r["round"] == "Final" and r["position"] and r["position"] <= 3 and (r["best"] or 0) > 0:
+                    podiums += 1
+                    champ_podiums += cid in champs
+        score = 3 * rounds + 15 * podiums + 60 * champ_podiums
+        ranks = [r["rank"] for kind in ("singles", "averages") for r in p["rank"][kind] if r["eventId"] == e]
+        if ranks:
+            score += 12 * max(0, 11 - min(r["country"] for r in ranks))
+            world = min(r["world"] for r in ranks)
+            score += 300 if world <= 10 else 150 if world <= 100 else 0
+        return score
+
+    def category_event(cid):
+        fixed = {"sub10": "333", "sub8": "333", "sub15a": "333", "win_333": "333", "bld_sub60": "333bf",
+                 "fmc25": "333fm", "sub15_222": "222", "clock_sub4": "clock"}
+        if cid in fixed:
+            return fixed[cid]
+        m = re.match(r"(?:ev|avg|pod)_([a-z0-9]+?)(?:_\d+)?$", cid)
+        return m.group(1) if m else None
+
     ranked = sorted(people, key=fame, reverse=True)
     print("most famous:", ", ".join(f"{p['name']} ({fame(p)})" for p in ranked[:12]))
 
@@ -294,6 +323,8 @@ def main():
         people=[[p["name"], p["id"], fame(p)] for p in people],
         cats=[dict(id=k, l=meta[k]["l"] if k in meta else k, s=meta[k]["s"] if k in meta else k) for k in all_ids],
         sets=[sorted(sets.get(k, ())) for k in all_ids],
+        # Per-category prominence, same order as sets (empty list = category has no event focus).
+        prom=[[event_prominence(people[i], category_event(k)) for i in sorted(sets.get(k, ()))] if category_event(k) else [] for k in all_ids],
         puz=[[index[k] for k in q] for q in puz],
     )
     data = json.dumps(out, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
