@@ -33,6 +33,9 @@ alter table public.scores enable row level security;
 create index if not exists scores_day_score on public.scores (day, score desc);
 
 revoke all on public.answers, public.scores from anon, authenticated;
+-- The GitHub workflow uploads answers with the project's secret key (service_role).
+grant select, insert, update, delete on public.answers to service_role;
+grant select on public.scores to service_role;
 
 -- Submit a finished game. Returns the score the server calculated, the player's rank and the number of players.
 create or replace function public.submit_result(p_day int, p_device uuid, p_nickname text, p_picks text[], p_guesses int)
