@@ -22,7 +22,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Rebuild game from latest WCA data
-        run: python3 scripts/build.py
+        id: build
+        # Exit code 2 = game rebuilt fine but the leaderboard upload failed: still publish the game, then fail the run.
+        run: |
+          set +e
+          python3 scripts/build.py
+          code=$?
+          if [ $code -eq 2 ]; then echo "upload_failed=yes" >> "$GITHUB_OUTPUT"; elif [ $code -ne 0 ]; then exit $code; fi
         env:
           # Leaderboard answer upload (optional). Set these under Settings → Secrets and variables → Actions.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -38,3 +44,8 @@ jobs:
             git commit -m "Weekly data update $(date -u +%F)"
             git push
           fi
+      - name: Report leaderboard upload problem
+        if: steps.build.outputs.upload_failed == 'yes'
+        run: |
+          echo "The game was updated, but the leaderboard answers could not be uploaded. See the error above."
+          exit 1

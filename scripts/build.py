@@ -35,6 +35,7 @@ HARD_CELL, MAX_HARD_CELLS = 5, 1
 NICHE_SHARE = 0.4
 # Leaderboard: how many days ahead the valid answers are uploaded to the database.
 UPLOAD_DAYS_AHEAD = 21
+UPLOAD_FAILED = False
 # Fame bonuses for people everyone in the scene knows from running comps (Swiss comps only).
 DELEGATE_BONUS, DELEGATE_PER_COMP = 150, 2
 ORGANISER_MIN, ORGANISER_BONUS, ORGANISER_PER_COMP = 3, 75, 5
@@ -405,11 +406,25 @@ def upload_answers(rows, first, last):
         with urllib.request.urlopen(req, timeout=60) as r:
             return r.status
 
-    call("DELETE", f"answers?day=gte.{first}&day=lte.{last}")
-    for i in range(0, len(rows), 1000):
-        call("POST", "answers", rows[i:i + 1000], {"Prefer": "return=minimal"})
+    try:
+        call("DELETE", f"answers?day=gte.{first}&day=lte.{last}")
+        for i in range(0, len(rows), 1000):
+            call("POST", "answers", rows[i:i + 1000], {"Prefer": "return=minimal"})
+    except (urllib.error.URLError, OSError) as e:  # HTTPError is a URLError
+        code = getattr(e, "code", None)
+        detail = e.read().decode(errors="replace")[:300] if hasattr(e, "read") else str(e)
+        hint = " (table missing: run supabase/setup.sql in the Supabase SQL Editor)" if code == 404 else \
+               " (check the SUPABASE_SECRET_KEY secret)" if code in (401, 403) else \
+               " (check the SUPABASE_URL secret)" if code is None else ""
+        # Don't block the weekly game update; flag it in the Actions log instead.
+        print(f"::error::leaderboard upload failed: HTTP {code}{hint}: {detail}")
+        global UPLOAD_FAILED
+        UPLOAD_FAILED = True
+        return
     print(f"leaderboard: uploaded {len(rows)} answers for days {first}-{last}")
 
 
 if __name__ == "__main__":
     main()
+    if UPLOAD_FAILED:
+        sys.exit(2)
