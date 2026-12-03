@@ -236,7 +236,7 @@ function renderEnd(total){
 }
 
 // ---------- Daily leaderboard (Supabase). The server recalculates the score from the picks. ----------
-const LB={"url": "", "key": ""};
+const LB={"url": "https://dvfncixfsdezocdsrcqt.supabase.co", "key": "sb_publishable_F9miV866edXaS-KNEv95NA_goXV5yYo"};
 const lbOn=()=>LB.url&&LB.key&&day>=today-1;
 function device(){let d=null;try{d=localStorage.getItem('scg-device')}catch(e){}
   if(!d){d=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>(Math.random()*16|0).toString(16)));try{localStorage.setItem('scg-device',d)}catch(e){}}
