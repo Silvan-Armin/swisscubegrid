@@ -14,6 +14,8 @@ import collections
 import concurrent.futures as cf
 import datetime as dt
 import json
+import math
+import os
 import pathlib
 import random
 import re
@@ -31,6 +33,8 @@ MIN_ANSWERS, MAX_ANSWERS = 3, 400
 # A square with fewer than this many answers is 'very hard'; a grid may have at most one.
 HARD_CELL, MAX_HARD_CELLS = 5, 1
 NICHE_SHARE = 0.4
+# Leaderboard: how many days ahead the valid answers are uploaded to the database.
+UPLOAD_DAYS_AHEAD = 21
 # Fame bonuses for people everyone in the scene knows from running comps (Swiss comps only).
 DELEGATE_BONUS, DELEGATE_PER_COMP = 150, 2
 ORGANISER_MIN, ORGANISER_BONUS, ORGANISER_PER_COMP = 3, 75, 5
@@ -342,10 +346,69 @@ def main():
         puz=[[index[k] for k in q] for q in puz],
     )
     data = json.dumps(out, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-    html = (ROOT / "scripts" / "template.html").read_text().replace("__DATA__", data)
+    config = json.loads((ROOT / "data" / "config.json").read_text())
+    html = (ROOT / "scripts" / "template.html").read_text().replace("__DATA__", data) \
+        .replace("__LEADERBOARD__", json.dumps({"url": config.get("supabase_url", ""), "key": config.get("supabase_publishable_key", "")}))
     (ROOT / "docs").mkdir(exist_ok=True)
     (ROOT / "docs" / "index.html").write_text(html)
     print(f"wrote docs/index.html ({len(html) // 1024} KB)")
+
+    # Leaderboard: upload every valid answer and its points for the coming days, so the database
+    # can check submitted picks and work out scores itself.
+    first, last = max(0, today_idx - 1), today_idx + UPLOAD_DAYS_AHEAD
+    rows = [{"day": d, "cell": k, "person_id": out["people"][i][1], "points": pts}
+            for d in range(first, last + 1) for k, cell in enumerate(answer_points(out, d)) for i, pts in cell.items()]
+    upload_answers(rows, first, last)
+
+
+def answer_points(out, day):
+    """Points for every valid answer in each of the 9 cells of a day's grid.
+    Must match cellAnswers/ptsFor in scripts/template.html exactly."""
+    people, sets = out["people"], out["sets"]
+    prom = [dict(zip(sets[k], a)) if a else None for k, a in enumerate(out["prom"])]
+    q = out["puz"][day % len(out["puz"])]
+    cells = []
+    for k in range(9):
+        r, c = q[k // 3], q[3 + k % 3]
+        in_c = set(sets[c])
+        ans = [i for i in sets[r] if i in in_c]
+
+        def known(i):
+            ev = (prom[r].get(i, 0) if prom[r] else 0) + (prom[c].get(i, 0) if prom[c] else 0)
+            return ev + (0.15 if (prom[r] or prom[c]) else 1) * people[i][2]
+        K = {i: known(i) for i in ans}
+        ans.sort(key=lambda i: -K[i])  # order within ties does not affect points
+        n = len(ans)
+        floor = max(10, 90 - 25 * math.log(n)) if n else 10
+        pts = {}
+        for pos, i in enumerate(ans):
+            lo = pos
+            while lo > 0 and K[ans[lo - 1]] == K[i]:
+                lo -= 1
+            pts[i] = 100 if n < 2 else math.floor(floor + (100 - floor) * lo / (n - 1) + 0.5)
+        cells.append(pts)
+    return cells
+
+
+def upload_answers(rows, first, last):
+    url, key = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_SECRET_KEY", "")
+    if not url or not key:
+        print("leaderboard: SUPABASE_URL / SUPABASE_SECRET_KEY not set, skipping answer upload")
+        return
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    if key.startswith("ey"):  # legacy service_role JWT
+        headers["Authorization"] = f"Bearer {key}"
+
+    def call(method, path, body=None, extra=None):
+        req = urllib.request.Request(f"{url}/rest/v1/{path}", method=method, headers={**headers, **(extra or {})},
+                                     data=json.dumps(body).encode() if body is not None else None)
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status
+
+    call("DELETE", f"answers?day=gte.{first}&day=lte.{last}")
+    for i in range(0, len(rows), 1000):
+        call("POST", "answers", rows[i:i + 1000], {"Prefer": "return=minimal"})
+    print(f"leaderboard: uploaded {len(rows)} answers for days {first}-{last}")
 
 
 if __name__ == "__main__":
