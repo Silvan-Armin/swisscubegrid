@@ -195,8 +195,8 @@ def categories(comps, today, people):
     niche("three_regions", "Competed in all 3 language regions", "All 3 language regions", "geo",
           lambda p: {"DE", "RO", "TI"} <= {region.get(c) for c in p["competitionIds"]})
     niche("one_comp", "Only ever went to 1 competition", "One and done", "n", lambda p: p["numberOfCompetitions"] == 1)
-    niche("wc3", "Went to 3+ World Championships", "3+ Worlds", "champ",
-          lambda p: sum(bool(re.match(r"WC\d", c)) for c in p["championshipIds"]) >= 3)
+    niche("wc2", "Went to 2+ World Championships", "2+ Worlds", "champ",
+          lambda p: sum(bool(re.match(r"WC\d", c)) for c in p["championshipIds"]) >= 2)
     niche("nats5", "Went to Swiss Nationals 5+ times", "5+ Nationals", "champ",
           lambda p: sum(c.startswith("SwissNationals") for c in p["championshipIds"]) >= 5)
     niche("all_ev", "Results in 15+ different events", "15+ events", "n", lambda p: len(evs(p)) >= 15)
