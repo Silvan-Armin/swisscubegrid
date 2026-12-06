@@ -399,5 +399,8 @@
 ["abroad", "avg_555_7000", "pod_pyram", "avg_444_6000", "euro", "top3"],
 ["ti", "ev_777", "pod_222", "nats", "c5", "pod_sq1"],
 ["avg_666_15000", "ev_333bf", "avg_skewb_600", "avg_222_400", "gold_no_nr", "ro"],
-["three_regions", "ev_pyram", "c20", "ev_666", "ev_sq1", "slow"]
+["three_regions", "ev_pyram", "c20", "ev_666", "ev_sq1", "slow"],
+["ev_sq1", "new", "ro", "pod_pyram", "pod_skewb", "euro"],
+["ev_clock", "ev12", "gold_no_nr", "ev_sq1", "sub10", "top3"],
+["pod_222", "ev_minx", "pod_pyram", "pod_333", "new", "ev_clock"]
 ]}

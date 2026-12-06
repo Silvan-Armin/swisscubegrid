@@ -22,9 +22,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100svh}
 .wrap{max-width:640px;margin:0 auto;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.flag{width:40px;height:40px;background:#fff;border-radius:6px;position:relative;flex:none}
-.flag::before,.flag::after{content:"";position:absolute;background:var(--red);left:50%;top:50%;transform:translate(-50%,-50%)}
-.flag::before{width:24px;height:7px}.flag::after{width:7px;height:24px}
+.flag{width:40px;height:40px;flex:none;display:block;border-radius:5px;box-shadow:0 0 0 2px #fff}
 h1{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.02;letter-spacing:-.02em;margin:0}
 .sub{font-size:14px;opacity:.9;display:flex;gap:10px;align-items:center}
 .nav{margin-left:auto;display:flex;gap:6px}
@@ -71,6 +69,9 @@ h1{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.02;letter-spacin
 .err{color:var(--red);font-size:14px;font-weight:600;margin:4px 0 0}
 .err:empty{display:none}
 .you{font-size:17px;margin:6px 0 4px}
+.lbhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.refresh{border:2px solid var(--line);background:transparent;color:var(--pink);border-radius:18px;height:36px;padding:0 14px;font:700 14px Archivo,sans-serif;cursor:pointer}
+.refresh:hover{border-color:var(--red)}
 .board-list{list-style:none;margin:12px 0 0;padding:0}
 .board-list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto 3em;gap:8px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}
 .board-list li.mine{background:color-mix(in srgb,var(--red) 12%,transparent);border-radius:8px}
@@ -103,14 +104,14 @@ h1{font-weight:900;font-size:clamp(28px,6vw,40px);line-height:1.02;letter-spacin
 .dot{width:11px;height:11px;border-radius:3px;box-shadow:inset 0 0 0 1px #0003}
 button{-webkit-tap-highlight-color:transparent}
 .hint{color:var(--mute);font-size:13.5px;margin-top:8px}
-@media(max-width:480px){.board{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:6px}.flag{width:32px;height:32px}.flag::before{width:19px;height:6px}.flag::after{width:6px;height:19px}h1{font-size:26px}header{gap:10px;flex-wrap:nowrap}.nav button{width:36px;height:36px}.pip{width:12px;height:12px;flex:none}.pips{gap:4px;flex-wrap:nowrap;justify-content:flex-end}.face{gap:6px;padding:6px;border-radius:14px}.hd{font-size:12px;line-height:1.2;overflow-wrap:normal}.rh{padding-right:2px}.score{font-size:32px}.bar{grid-template-columns:auto 1fr;}.bar .btn{grid-column:1/-1}}
+@media(max-width:480px){.board{grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:6px}.flag{width:34px;height:34px}h1{font-size:26px}header{gap:10px;flex-wrap:nowrap}.nav button{width:36px;height:36px}.pip{width:12px;height:12px;flex:none}.pips{gap:4px;flex-wrap:nowrap;justify-content:flex-end}.face{gap:6px;padding:6px;border-radius:14px}.hd{font-size:12px;line-height:1.2;overflow-wrap:normal}.rh{padding-right:2px}.score{font-size:32px}.bar{grid-template-columns:auto 1fr;}.bar .btn{grid-column:1/-1}}
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header>
-    <div class="flag" aria-hidden="true"></div>
+    <svg class="flag" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="2" fill="#da291c"/><path fill="#fff" d="M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z"/></svg>
     <div>
       <h1>Swiss Cube Grid</h1>
       <div class="sub"><span id="num"></span><span id="date"></span></div>
@@ -253,7 +254,7 @@ function renderBoard(){
   const el=$('lb');if(!el)return;
   if(!lbOn()){el.innerHTML='';return;}
   const me=st.lb;
-  let h='<div class="card lbcard"><h2>Today\'s leaderboard</h2>';
+  let h='<div class="card lbcard"><div class="lbhead"><h2>Today\'s leaderboard</h2><button class="refresh" id="lbref" type="button">Refresh</button></div>';
   if(me)h+=`<p class="you">You're <b>#${me.rank}</b> of ${me.players} with ${me.score} points.</p>`;
   else h+=`<form id="lbform" class="lbform"><input id="nick" type="text" maxlength="20" placeholder="Nickname" aria-label="Nickname" value="${esc(nick())}" autocomplete="nickname"><button class="btn" id="lbsend" type="submit" style="background:var(--red);color:#fff">Add my score</button></form><p class="m">Your nickname and score are public. One entry per device per day.</p><p class="err" id="lberr">${esc(lbErr)}</p>`;
   if(lbRows===null||lbDay!==day)h+='<p class="m">Loading…</p>';
@@ -261,12 +262,18 @@ function renderBoard(){
   else h+='<ol class="board-list">'+lbRows.map(r=>`<li${me&&r.out_nickname===me.nick&&r.out_score===me.score?' class="mine"':''}><span class="rk">${r.out_rank}</span><span class="nk">${esc(r.out_nickname)}</span><span class="sv">${r.out_solved}/9</span><b>${r.out_score}</b></li>`).join('')+'</ol>'+(lbRows[0].out_players>lbRows.length?`<p class="m">Top ${lbRows.length} of ${lbRows[0].out_players} players.</p>`:'');
   el.innerHTML=h+'</div>';
   const f=$('lbform');if(f)f.onsubmit=submitScore;
+  $('lbref').onclick=()=>{$('lbref').textContent='Refreshing…';loadBoard();};
   if(lbRows===null||lbDay!==day)loadBoard();
 }
+const refreshBoard=()=>{if(document.visibilityState==='visible'&&st&&st.done&&lbOn()&&lbRows!==null&&lbDay===day)loadBoard();};
+setInterval(refreshBoard,60000);
+document.addEventListener('visibilitychange',refreshBoard);
 async function loadBoard(){
   const d=day;lbDay=d;
   try{const rows=await rpc('leaderboard',{p_day:d,p_limit:50});if(d!==day)return;lbRows=rows;
-    if(!st.lb){const m=await rpc('my_result',{p_day:d,p_device:device()});if(m&&m[0]){st.lb={rank:m[0].out_rank,players:m[0].out_players,score:m[0].out_score,nick:nick()};save();}}
+    const m=await rpc('my_result',{p_day:d,p_device:device()});if(d!==day)return;
+    if(m&&m[0]){st.lb={rank:m[0].out_rank,players:m[0].out_players,score:m[0].out_score,nick:(st.lb&&st.lb.nick)||nick()};save();}
+    lbErr='';
   }catch(e){lbRows=[];lbErr=e.message;}
   renderBoard();}
 async function submitScore(e){
@@ -284,7 +291,10 @@ async function submitScore(e){
 function open(k){
   const {rows,cols}=puzzle(day);const r=rows[Math.floor(k/3)],c=cols[k%3];
   cur={k,r,c};$('dt').innerHTML=`${esc(C[r].l)}<br><span style="color:var(--mute)">and</span> ${esc(C[c].l)}`;
-  if(st.done||st.cells[k]){
+  if(!st.done&&st.cells[k]){
+    const v=st.cells[k];
+    $('dbody').innerHTML=`<p style="margin:14px 0 4px">You picked <b>${esc(P[v.i][0])}</b> for <b>${v.p} points</b>.</p><p class="hint">All answers for this square are shown when the game is over.</p>`;
+  }else if(st.done){
     const a=cellAnswers(r,c);const mine=st.cells[k]&&st.cells[k].i;
     const list=a.map(i=>({i,p:ptsFor(a,i)})).sort((x,y)=>y.p-x.p);
     $('dbody').innerHTML=`<p class="hint">${a.length} valid answer${a.length>1?'s':''}, rarest first.</p><ul class="res ans">${list.map(o=>`<li${o.i===mine?' style="font-weight:700;color:var(--red)"':''}><span>${esc(P[o.i][0])}</span><b><i class="dot" style="background:var(--${tier(o.p)})"></i>${o.p}</b></li>`).join('')}</ul>`;
