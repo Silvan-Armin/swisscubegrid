@@ -36,6 +36,11 @@ NICHE_SHARE = 0.4
 # Leaderboard: how many days ahead the valid answers are uploaded to the database.
 UPLOAD_DAYS_AHEAD = 21
 UPLOAD_FAILED = False
+# Competitions that also served as Swiss Nationals for some events, although their WCA ID
+# doesn't say so (e.g. Swiss FMC Nationals 2026 was held as part of FMC Europe 2026).
+NATIONALS_ALSO = {
+    "FMCEurope2026": {"333fm"},
+}
 # Fame bonuses for people everyone in the scene knows from running comps (Swiss comps only).
 DELEGATE_BONUS, DELEGATE_PER_COMP = 150, 2
 ORGANISER_MIN, ORGANISER_BONUS, ORGANISER_PER_COMP = 3, 75, 5
@@ -112,8 +117,11 @@ def categories(comps, today, people):
     for p in people:
         res = p["results"] if isinstance(p["results"], dict) else {}
         for cid, by_event in res.items():
-            if cid.startswith(("SwissNationals", "FMCSwissNationals")):
+            nat_events = NATIONALS_ALSO.get(cid)
+            if cid.startswith(("SwissNationals", "FMCSwissNationals")) or nat_events:
                 for e, rounds in by_event.items():
+                    if nat_events and e not in nat_events:
+                        continue
                     for r in rounds:
                         if r["round"] == "Final" and r["position"] and (r["best"] or 0) > 0:
                             finals[(cid, e)].append((r["position"], p["id"]))

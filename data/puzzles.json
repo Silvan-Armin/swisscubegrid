@@ -410,5 +410,6 @@
 ["pod10", "c5", "ti", "old", "ev_skewb", "ev_sq1"],
 ["sub15a", "abroad", "avg_clock_1000", "avg_333oh_2000", "ev_444bf", "avg_555_7000"],
 ["pod_222", "nr", "ev_skewb", "c20", "pod_333", "gone"],
-["ro", "top10", "active", "c5", "old", "ev_333oh"]
+["ro", "top10", "active", "c5", "old", "ev_333oh"],
+["avg_clock_1000", "natpod", "gone", "avg_222_400", "ev12", "ro"]
 ]}
